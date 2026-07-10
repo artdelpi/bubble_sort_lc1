@@ -175,6 +175,4 @@ Proof.
   - apply bs_permuta.
 Qed.
 
-Print Assumptions bs_correto.
-
-(** Repositório: %\url{https://github.com/flaviodemoura/bubble_sort}% *)
+(** Repositório: %\url{https://github.com/artdelpi/bubble_sort_lc1.git}% *)
