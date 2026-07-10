@@ -25,7 +25,7 @@
 \newcommand{\lerel}{\mathsf{le}}
 
 % rotulos de regra menores (reduzem aperto nas arvores)
-\renewcommand{\TirNameStyle}[1]{\small\ensuremath{#1}}
+\renewcommand{\TirNameStyle}[1]{\small{#1}}
 
 \title{Formaliza\c{c}\~ao da corre\c{c}\~ao do algoritmo \emph{Bubble Sort}\\
 \large Projeto de Formaliza\c{c}\~ao: Projeto e An\'alise de Algoritmos}
@@ -63,25 +63,67 @@ permuta\c{c}\~ao (\texttt{bs\_permuta}) depende de \texttt{bubble\_perm}, que
 estabelece que o borbulhamento gera uma permuta\c{c}\~ao da entrada. O ramo da
 ordena\c{c}\~ao (\texttt{bs\_sorted}) depende do lema-chave
 \texttt{bubble\_cons\_sorted}, que afirma que borbulhar uma cabe\c{c}a arbitr\'aria
-sobre uma cauda ordenada produz uma lista ordenada; este, por fim, apoia-se em
+sobre uma cauda ordenada produz uma lista ordenada. Este, por fim, se apoia em
 \texttt{le\_all\_cons\_sorted} e em \texttt{le\_all\_bubble}, sendo que o \'ultimo
 reaproveita \texttt{bubble\_perm}.
 
-Cabe registrar a principal dificuldade do trabalho, situada no ramo da
-ordena\c{c}\~ao. O lema sugerido no enunciado (\texttt{bubble\_sorted}, que
-afirma que o borbulhamento preserva listas \emph{j\'a} ordenadas) revela-se
+Cabe registrar qual foi a principal dificuldade do trabalho, que fica no ramo da
+ordena\c{c}\~ao. O lema dado no enunciado (\texttt{bubble\_sorted}, que
+afirma que o borbulhamento preserva listas \emph{j\'a} ordenadas) foi
 insuficiente para provar \texttt{bs\_sorted}: no passo recursivo de $\bs$, o
 borbulhamento \'e aplicado a $a \cons \bs\ l'$, uma lista cuja cabe\c{c}a $a$ pode
 violar a ordem da cauda, situa\c{c}\~ao n\~ao coberta por aquele lema. Foi
-necess\'ario, portanto, introduzir o lema mais forte \texttt{bubble\_cons\_sorted}.
-Como n\~ao se pode prever qual elemento o borbulhamento traz \`a frente, a prova
-raciocina sobre o \emph{conjunto} de elementos por meio da no\c{c}\~ao de
-\emph{piso} ($\leall$), explorando o fato de que o borbulhamento, sendo uma
-permuta\c{c}\~ao, preserva esse piso. Disso resulta a depend\^encia do ramo da
-ordena\c{c}\~ao sobre o ramo da permuta\c{c}\~ao.
+necess\'ario, portanto, introduzir o lema mais forte \texttt{bubble\_cons\_sorted}, 
+que diz que borbulhar uma cabe\c{c}a \emph{qualquer} sobre uma cauda ordenada produz uma
+lista ordenada. A prova deste lema \'e o ponto mais delicado do trabalho, e
+envolve uma indu\c{c}\~ao com dois ramos, um para cada possibilidade de compara\c{c}\~ao entre a cabe\c{c}a e a cabe\c{c}a da cauda.
 
 A seguir, na ordem em que a prova foi constru\'ida, descreve-se cada lema e a sua
-\'arvore de dedu\c{c}\~ao, indicando o trecho correspondente em Rocq.
+\'arvore de dedu\c{c}\~ao, indicando qual foi o trecho correspondente em Rocq.
+
+\section{Defini\c{c}\~oes}
+
+Antes de tratar os lemas, conv\'em fixar as duas fun\c{c}\~oes envolvidas. O
+borbulhamento $\bubble$ percorre a lista comparando pares vizinhos e empurrando o
+maior para tr\'as; $\bs$ borbulha repetidamente, uma cabe\c{c}a de cada vez, sobre
+a cauda j\'a processada:
+\[
+  \bubble\ l =
+  \begin{cases}
+    \nil & l = \nil,\\
+    x\cons\nil & l = x\cons\nil,\\
+    x \cons \bubble\ (y\cons l_0) & l = x\cons y\cons l_0 \text{ e } x \le y,\\
+    y \cons \bubble\ (x\cons l_0) & l = x\cons y\cons l_0 \text{ e } x > y,
+  \end{cases}
+  \qquad
+  \bs\ l =
+  \begin{cases}
+    \nil & l = \nil,\\
+    \bubble\ (a \cons \bs\ l') & l = a\cons l'.
+  \end{cases}
+\]
+A segunda equa\c{c}\~ao de $\bs$ ser\'a reaproveitada adiante como
+\emph{igualdade de definição}: $\bs\ (a\cons l') = \bubble\ (a \cons \bs\ l')$. \'E
+dela que o $\bubble$ vai surgir no passo indutivo de \texttt{bs\_permuta}, como se
+detalha na Se\c{c}\~ao~\ref{sec:bspermuta}.
+
+Registram-se ainda as regras da biblioteca sobre $\Sorted$ e $\HdRel$, que aparecem
+repetidamente nas \'arvores. As duas primeiras montam uma lista ordenada:
+\begin{mathpar}
+\inferrule*[Right={$(Sorted\_nil)$}]{~}{\Sorted\ \lerel\ \nil}
+\and\and\and
+\inferrule*[Right={$(Sorted\_cons)$}]{\Sorted\ \lerel\ l \\ \HdRel\ \lerel\ x\ l}{\Sorted\ \lerel\ (x\cons l)}
+\end{mathpar}
+e as duas \'ultimas cuidam da rela\c{c}\~ao da cabe\c{c}a com a cauda e da
+invers\~ao de $Sorted\_cons$:
+\begin{mathpar}
+\inferrule*[Right={$(HdRel\_nil)$}]{~}{\HdRel\ \lerel\ x\ \nil}
+\and\and\and
+\inferrule*[Right={$(Sorted\_inv)$}]{\Sorted\ \lerel\ (x\cons l)}{\Sorted\ \lerel\ l \ \land\ \HdRel\ \lerel\ x\ l}
+\end{mathpar}
+Vale destacar $Sorted\_inv$, pois \'e ela que extrai $\Sorted\ \lerel\ l'$ de uma
+hip\'otese $\Sorted\ \lerel\ (y\cons l')$: em linguagem natural, a cauda de uma
+lista ordenada tamb\'em est\'a ordenada.
 
 \section{O lema \texttt{bubble\_perm}}
 
@@ -140,6 +182,7 @@ Qed.
 \end{verbatim}
 
 \section{O lema \texttt{bs\_permuta}}
+\label{sec:bspermuta}
 
 Para a proposi\c{c}\~ao da permuta\c{c}\~ao utiliza-se o lema auxiliar
 \texttt{bs\_permuta}, que s\'o depende de \texttt{bubble\_perm}:
@@ -148,12 +191,23 @@ Para a proposi\c{c}\~ao da permuta\c{c}\~ao utiliza-se o lema auxiliar
 \]
 Prova-se por indu\c{c}\~ao em $l$.
 
-\noindent\textbf{Caso base.}\quad $\Perm\ \nil\ (\bs\ \nil)$. Pela regra
-$perm\_nil$, \'e v\'alido. Em Rocq isso ficou como \texttt{simpl. apply perm\_nil}.
+\noindent\textbf{Caso base.}\quad $\Perm\ \nil\ (\bs\ \nil)$. Como $\bs\ \nil = \nil$,
+a regra $perm\_nil$ fecha o objetivo. Em Rocq isso ficou como
+\texttt{simpl. apply perm\_nil}.
 
-\noindent\textbf{Passo indutivo.}\quad com $\mathrm{H.I.}:\Perm\ l\ (\bs\ l)$,
-provar $\Perm\ (a\cons l)\ (\bubble\ (a\cons \bs\ l))$. Montando a \'arvore que
-justifica, dada a H.I.:
+\noindent\textbf{Passo indutivo.}\quad com $\mathrm{H.I.}:\Perm\ l\ (\bs\ l)$, o
+objetivo \'e $\Perm\ (a\cons l)\ (\bs\ (a\cons l))$. \'E aqui que aparece o
+$\bubble$, e conv\'em deixar claro de onde ele vem, j\'a que nenhuma t\'atica o
+introduziu. Pela defini\c{c}\~ao de $\bs$ no caso $l = a\cons l'$, vale a igualdade
+de definições
+\[
+  \bs\ (a\cons l) = \bubble\ (a\cons \bs\ l),
+\]
+de modo que o objetivo \emph{j\'a \'e}, sem nenhum passo l\'ogico,
+$\Perm\ (a\cons l)\ (\bubble\ (a\cons \bs\ l))$. Em outras palavras, o $\bubble$
+estava escondido dentro da pr\'opria defini\c{c}\~ao de $\bs$, e ao desdobr\'a-la
+ele vem \`a tona. Reescrito assim, o objetivo fecha por transitividade, ligando a
+H.I.\ (sob $perm\_skip$) ao lema \texttt{bubble\_perm}:
 \begin{mathpar}
 \inferrule*[Right={$(perm\_trans)$}]
   {
@@ -163,9 +217,8 @@ justifica, dada a H.I.:
   }
   {\Perm\ (a\cons l)\ (\bubble\ (a\cons \bs\ l))}
 \end{mathpar}
-A conclus\~ao coincide com $\Perm\ (a\cons l)\ (\bs\ (a\cons l))$ pela
-defini\c{c}\~ao de $\bs$. Em Rocq, fica
-\texttt{apply perm\_trans with (l' := (a :: bs l))}.
+O piv\^o da transitividade \'e justamente a lista intermedi\'aria $a\cons \bs\ l$.
+Em Rocq, fica \texttt{apply perm\_trans with (l' := (a :: bs l))}.
 
 \section{O lema \texttt{bubble\_cons\_sorted}}
 
@@ -197,16 +250,24 @@ com $HdRel\_nil$:
 Em Rocq: \texttt{apply Sorted\_cons. apply Sorted\_nil. apply HdRel\_nil}.
 
 \subsection{Passo indutivo}
+\label{sec:passo}
 
-Com $\mathrm{H.I.}:\forall x,\ \Sorted\ \lerel\ l' \to \Sorted\ \lerel\ (\bubble\ (x\cons l'))$
-e $H:\Sorted\ \lerel\ (y\cons l')$, o objetivo \'e
-$\Sorted\ \lerel\ (\bubble\ (x\cons y\cons l'))$. A prova deve considerar dois
-ramos, conforme a compara\c{c}\~ao entre $x$ e $y$:
+Com $H:\Sorted\ \lerel\ (y\cons l')$, o objetivo \'e
+$\Sorted\ \lerel\ (\bubble\ (x\cons y\cons l'))$. Antes de abrir os ramos, vale
+notar que a indu\c{c}\~ao percorre $l$ mantendo $x$ universalmente quantificado,
+ent\~ao a hip\'otese de indu\c{c}\~ao vem \emph{geral na cabe\c{c}a}:
+\[
+  \mathrm{H.I.}:\quad \forall a,\ \Sorted\ \lerel\ l' \to \Sorted\ \lerel\ (\bubble\ (a\cons l')).
+\]
+Essa generalidade importa: conforme $x \le y$ ou $x > y$, o borbulhamento leva
+uma cabe\c{c}a diferente para a frente de $l'$ (o $y$ ou o $x$), e uma H.I.\ presa
+a uma cabe\c{c}a s\'o fecharia apenas um dos ramos. Em Rocq, a compara\c{c}\~ao
+vem de \texttt{rewrite bubble\_equation. simpl. destruct (x <=? y) eqn:E}, o que
+abre:
 \begin{itemize}
   \item \textbf{Ramo 1} ($x \le y$): objetivo $\Sorted\ \lerel\ (x\cons \bubble\ (y\cons l'))$;
   \item \textbf{Ramo 2} ($x > y$): objetivo $\Sorted\ \lerel\ (y\cons \bubble\ (x\cons l'))$.
 \end{itemize}
-Em Rocq, isso \'e feito com \texttt{rewrite bubble\_equation. simpl. destruct (x <=? y) eqn:E}.
 
 \subsubsection*{Ramo 1: hip\'otese $x \le y$}
 
@@ -242,7 +303,8 @@ trocando a lista pelo original:
   {\leall\ x\ (\bubble\ (y\cons l'))}
 \end{mathpar}
 Aplica-se \texttt{le\_all\_bubble} porque, se $x \le$ todo elemento de $y\cons l'$,
-ent\~ao $x \le$ todo elemento de $\bubble\ (y\cons l')$ (mesmos elementos):
+ent\~ao $x \le$ todo elemento de $\bubble\ (y\cons l')$, que t\^em os mesmos
+elementos:
 \[
   \texttt{le\_all\_bubble}:\quad \forall x\ l,\ \leall\ x\ l \to \leall\ x\ (\bubble\ l).
 \]
@@ -262,18 +324,18 @@ Em ambos os casos $x \le w$; logo $\leall\ x\ (y\cons l')$.
 \end{demo}
 
 \paragraph{Galho (B): $\Sorted\ \lerel\ (\bubble\ (y\cons l'))$.}
-\begin{afirmacao}
-Borbulhar $y\cons l'$ retorna uma lista ordenada.
-\end{afirmacao}
-\begin{demo}
-Pela H.I., se $l'$ est\'a ordenada, ent\~ao para qualquer cabe\c{c}a $a$,
-$\bubble\ (a\cons l')$ est\'a ordenada. A H.I.\ prova o objetivo da
-implica\c{c}\~ao; falta apenas a premissa $\Sorted\ \lerel\ l'$. Pela hip\'otese
-$H:\Sorted\ \lerel\ (y\cons l')$, por invers\~ao, a cauda de uma lista ordenada \'e
-ordenada, ou seja, $H$ reescreve-se como a conjun\c{c}\~ao
-$\Sorted\ \lerel\ l' \,\land\, \HdRel\ \lerel\ y\ l'$. Usando a parte
-$\Sorted\ \lerel\ l'$, a premissa fica resolvida.
-\end{demo}
+Aqui entra a H.I., com a cabe\c{c}a $y$. Ela reduz o objetivo \`a premissa
+$\Sorted\ \lerel\ l'$, que se obt\'em de $H$ por $Sorted\_inv$ seguido de
+$\land$-elimina\c{c}\~ao (ficar s\'o com a parte da cauda ordenada):
+\begin{mathpar}
+\inferrule*[Right={$(\mathrm{H.I.})$}]
+  {
+    \inferrule*[Right={$(Sorted\_inv,\ \land\text{-}\mathrm{elim})$}]
+      {H:\Sorted\ \lerel\ (y\cons l')}
+      {\Sorted\ \lerel\ l'}
+  }
+  {\Sorted\ \lerel\ (\bubble\ (y\cons l'))}
+\end{mathpar}
 Em Rocq: \texttt{apply IH. apply Sorted\_inv in H. destruct H as [Hl' \_]. exact Hl'}.
 O \texttt{apply IH} resolve o objetivo da implica\c{c}\~ao deixando pendente a
 premissa $\Sorted\ \lerel\ l'$; o \texttt{Sorted\_inv} leva $H$ de
@@ -283,7 +345,16 @@ o \texttt{destruct} pega s\'o $\Sorted\ \lerel\ l'$, e \texttt{exact} fecha.
 \subsubsection*{Ramo 2: hip\'otese $x > y$}
 
 Agora quem fica na cabe\c{c}a \'e o $y$. Tamb\'em usando
-\texttt{le\_all\_cons\_sorted}, divide-se em $(A')$ e $(B')$.
+\texttt{le\_all\_cons\_sorted}, divide-se em $(A')$ e $(B')$:
+\begin{mathpar}
+\inferrule*[Right={$(\texttt{le\_all\_cons\_sorted})$}]
+  {
+    \underbrace{\leall\ y\ (\bubble\ (x\cons l'))}_{(A')}
+    \and\and
+    \underbrace{\Sorted\ \lerel\ (\bubble\ (x\cons l'))}_{(B')}
+  }
+  {\Sorted\ \lerel\ (y\cons \bubble\ (x\cons l'))}
+\end{mathpar}
 
 \paragraph{Galho (A'): $\leall\ y\ (\bubble\ (x\cons l'))$.}
 Aplicando \texttt{le\_all\_bubble} (``$y$ \'e piso''), reduz para $\leall\ y\ (x\cons l')$:
@@ -303,9 +374,19 @@ cabe\c{c}a da lista ordenada, ent\~ao \'e piso da cauda sem precisar de
 transitividade.)
 
 \paragraph{Galho (B'): $\Sorted\ \lerel\ (\bubble\ (x\cons l'))$.}
-Id\^entico ao galho (B): aplica-se a H.I.\ (com cabe\c{c}a $x$), o que resolve a
-implica\c{c}\~ao deixando a premissa $\Sorted\ \lerel\ l'$, obtida de $H$ por
-invers\~ao (\texttt{Sorted\_inv}).
+Id\^entico ao galho (B), agora com a cabe\c{c}a $x$:
+\begin{mathpar}
+\inferrule*[Right={$(\mathrm{H.I.})$}]
+  {
+    \inferrule*[Right={$(Sorted\_inv,\ \land\text{-}\mathrm{elim})$}]
+      {H:\Sorted\ \lerel\ (y\cons l')}
+      {\Sorted\ \lerel\ l'}
+  }
+  {\Sorted\ \lerel\ (\bubble\ (x\cons l'))}
+\end{mathpar}
+\'E justamente neste ponto que a generalidade da H.I.\ (Se\c{c}\~ao~\ref{sec:passo})
+se paga: a mesma hip\'otese fecha o galho (B) com a cabe\c{c}a $y$ e o galho (B')
+com a cabe\c{c}a $x$.
 
 \section{O lema \texttt{bs\_sorted}}
 
@@ -316,12 +397,14 @@ Estabelecidos os anteriores, prova-se que $\bs$ ordena (crescente):
 Prova-se por indu\c{c}\~ao (fraca) em $l$.
 
 \noindent\textbf{Caso base.}\quad $\Sorted\ \lerel\ \nil$, que \'e o
-$Sorted\_nil$ trivial da biblioteca.
+$Sorted\_nil$ trivial da biblioteca, pois $\bs\ \nil = \nil$.
 
 \noindent\textbf{Passo indutivo.}\quad com $\mathrm{H.I.}:\Sorted\ \lerel\ (\bs\ l')$,
-o objetivo \'e $\Sorted\ \lerel\ (\bubble\ (a\cons \bs\ l'))$, que segue
-diretamente do lema \texttt{bubble\_cons\_sorted} aplicado \`a cauda j\'a
-ordenada:
+o objetivo \'e $\Sorted\ \lerel\ (\bs\ (a\cons l'))$. Pela mesma igualdade
+de definição da Se\c{c}\~ao~\ref{sec:bspermuta}, tem-se
+$\bs\ (a\cons l') = \bubble\ (a\cons \bs\ l')$, de modo que o objetivo \'e
+$\Sorted\ \lerel\ (\bubble\ (a\cons \bs\ l'))$. Este segue diretamente do lema
+\texttt{bubble\_cons\_sorted} aplicado \`a cauda j\'a ordenada:
 \begin{mathpar}
 \inferrule*[Right={$(\texttt{bubble\_cons\_sorted})$}]
   {\mathrm{H.I.}:\ \Sorted\ \lerel\ (\bs\ l')}
@@ -349,13 +432,8 @@ A \'arvore final \'e uma \'unica introdu\c{c}\~ao da conjun\c{c}\~ao:
   }
   {\Sorted\ \lerel\ (\bs\ l)\ \land\ \Perm\ l\ (\bs\ l)}
 \end{mathpar}
-Em Rocq, isso \'e \texttt{split} seguido de \texttt{apply bs\_sorted} e
-\texttt{apply bs\_permuta}. A verifica\c{c}\~ao com
-\texttt{Print Assumptions bs\_correto} retorna \emph{Closed under the global
-context}, confirmando que a prova n\~ao depende de nenhum axioma ou hip\'otese
-n\~ao provada.
 
 \bigskip
-\noindent\textbf{Reposit\'orio:} \url{https://github.com/flaviodemoura/bubble_sort}
+\noindent\textbf{Reposit\'orio:} \url{https://github.com/artdelpi/bubble_sort_lc1.git}
 
 \end{document}
